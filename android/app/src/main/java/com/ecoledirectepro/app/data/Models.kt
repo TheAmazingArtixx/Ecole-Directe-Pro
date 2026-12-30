@@ -20,7 +20,7 @@ data class SchoolAccount(
 
 data class StoredSession(
     val version: Int = 1,
-    val mode: String = "live", // "live" | "demo"
+    val mode: String = "live",
     val token: String = "",
     val twoFaToken: String? = null,
     val accounts: List<SchoolAccount>,

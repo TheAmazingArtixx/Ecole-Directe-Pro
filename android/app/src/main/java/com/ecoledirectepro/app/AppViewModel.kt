@@ -36,8 +36,6 @@ import com.ecoledirectepro.app.data.api.normalizeLoginAccounts
 import com.ecoledirectepro.app.data.apiErrorMessage
 import com.ecoledirectepro.app.data.decodeBase64Text
 import com.ecoledirectepro.app.data.decodeMaybeBase64
-import com.ecoledirectepro.app.data.demo.DEMO_STUDENT
-import com.ecoledirectepro.app.data.demo.DemoSchoolClient
 import com.ecoledirectepro.app.data.friendlyMessage
 import com.ecoledirectepro.app.data.getFullName
 import kotlinx.coroutines.Dispatchers
@@ -141,9 +139,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val account: SchoolAccount?
         get() = state.session?.let { activeAccountOf(it) }
 
-    val isDemo: Boolean
-        get() = state.session?.mode == "demo"
-
     val unreadCount: Int
         get() = state.messagesLists[messageListKey(MessageFolderType.RECEIVED, 0)]?.count { !it.read } ?: 0
 
@@ -200,7 +195,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun buildClient(target: StoredSession, api: com.ecoledirectepro.app.data.api.EdApi?): SchoolClient? {
-        if (target.mode == "demo") return DemoSchoolClient(storage)
         val account = activeAccountOf(target) ?: return null
         if (api == null) return null
         return LiveSchoolClient(api, account)
@@ -374,36 +368,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         state = state.copy(twoFactor = null)
     }
 
-    fun loginDemo() {
-        val now = Instant.now().toString()
-        val demoSession = StoredSession(
-            version = 1,
-            mode = "demo",
-            token = "demo-session",
-            accounts = listOf(
-                SchoolAccount(
-                    id = DEMO_STUDENT.id,
-                    type = "E",
-                    firstName = DEMO_STUDENT.firstName,
-                    lastName = DEMO_STUDENT.lastName,
-                    email = DEMO_STUDENT.email,
-                    schoolName = DEMO_STUDENT.schoolName,
-                    className = DEMO_STUDENT.className,
-                    classCode = DEMO_STUDENT.classCode,
-                    identifiant = DEMO_STUDENT.identifiant,
-                ),
-            ),
-            activeAccountId = DEMO_STUDENT.id,
-            remember = false,
-            createdAt = now,
-            lastLoginAt = now,
-        )
-        val saved = storage.saveSession(demoSession)
-        apiRef = null
-        pendingAuth = null
-        applyRuntime(saved, null)
-    }
-
     fun logout(message: String? = null) {
         storage.clearStoredAuth()
         apiRef = null
@@ -425,12 +389,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val next = current.copy(activeAccountId = accountId)
         state = state.copy(session = next)
         viewModelScope.launch(Dispatchers.IO) { storage.saveSession(next) }
-        if (next.mode == "demo") {
-            client = DemoSchoolClient(storage)
-        } else {
-            val api = apiRef ?: return
-            client = LiveSchoolClient(api, account)
-        }
+        val api = apiRef ?: return
+        client = LiveSchoolClient(api, account)
         resetGuards()
         state = resetDataState(state).copy(session = next)
         loadInitialData()

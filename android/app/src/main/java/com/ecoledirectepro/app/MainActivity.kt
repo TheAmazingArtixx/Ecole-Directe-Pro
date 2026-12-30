@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -71,7 +70,6 @@ import com.ecoledirectepro.app.ui.GradesScreen
 import com.ecoledirectepro.app.ui.HomeworkScreen
 import com.ecoledirectepro.app.ui.LoginScreen
 import com.ecoledirectepro.app.ui.MessagesScreen
-import com.ecoledirectepro.app.ui.PillBadge
 import com.ecoledirectepro.app.ui.SchoolLifeScreen
 import com.ecoledirectepro.app.ui.TimetableScreen
 import com.ecoledirectepro.app.ui.theme.AppColors
@@ -170,7 +168,6 @@ private fun AuthenticatedApp(viewModel: AppViewModel) {
         topBar = {
             AppTopBar(
                 title = screen.title,
-                isDemo = viewModel.isDemo,
                 unreadCount = viewModel.unreadCount,
                 refreshing = refreshing,
                 onRefresh = onRefresh,
@@ -228,7 +225,6 @@ private fun AuthenticatedApp(viewModel: AppViewModel) {
 @Composable
 private fun AppTopBar(
     title: String,
-    isDemo: Boolean,
     unreadCount: Int,
     refreshing: Boolean,
     onRefresh: () -> Unit,
@@ -257,15 +253,6 @@ private fun AppTopBar(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (isDemo) {
-                        Spacer(Modifier.width(7.dp))
-                        PillBadge(
-                            text = "Démo",
-                            background = AppColors.Brand50,
-                            foreground = AppColors.Brand700,
-                            icon = Icons.Rounded.AutoAwesome,
-                        )
-                    }
                 }
                 IconButton(onClick = onMailClick) {
                     Box {
@@ -466,9 +453,6 @@ private fun MoreSheet(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    }
-                    if (viewModel.isDemo) {
-                        PillBadge("Démo", AppColors.Brand50, AppColors.Brand700, icon = Icons.Rounded.AutoAwesome)
                     }
                 }
 

@@ -1,8 +1,8 @@
 # École Directe Pro — Application Android
 
 Projet **Android Studio** natif (Kotlin + Jetpack Compose) qui reprend l'application web
-École Directe Pro : mêmes écrans, mêmes données de démo, même API ÉcoleDirecte v3 et
-même gestion des erreurs de connexion.
+École Directe Pro : mêmes écrans, même API ÉcoleDirecte v3 et même gestion des erreurs de
+connexion.
 
 > Projet indépendant, non affilié à ÉcoleDirecte ni à ses éditeurs.
 
@@ -31,9 +31,6 @@ Aucune clé ni variable d'environnement n'est nécessaire.
   505, 517, 520, 522, 525, 535, 550, 74000 ; erreurs réseau (serveur injoignable,
   délai dépassé, réponse vide ou illisible) ; expiration de session renvoyant vers la
   connexion avec un message ; vérification des champs vides.
-- **Mode démo complet** : mêmes notes, emploi du temps, devoirs, messages et vie
-  scolaire fictifs que la web app, générés autour de la date du jour. Les devoirs cochés
-  et les messages lus sont conservés localement.
 - **Tableau de bord** : prochain cours / cours en cours, agenda du jour, moyenne
   générale, devoirs à cocher, dernières notes, derniers messages, alerte vie scolaire.
 - **Notes & bulletins** : périodes, moyenne générale et mention, évolution graphique,
@@ -77,9 +74,6 @@ android/
 │   │   │   ├── EdApi.kt         # Client HTTP API v3 (GTK, X-Token, 2FA-Token, QCM)
 │   │   │   ├── Normalize.kt     # Normalisation des réponses ÉcoleDirecte
 │   │   │   └── LiveSchoolClient.kt
-│   │   └── demo/
-│   │       ├── DemoData.kt      # Données fictives
-│   │       └── DemoClient.kt    # Client hors-ligne avec persistance locale
 │   └── ui/
 │       ├── theme/Theme.kt       # Couleurs et typographie (blanc, bleu #1B64F2)
 │       ├── Components.kt        # Cartes, boutons, badges, dialogues, HTML

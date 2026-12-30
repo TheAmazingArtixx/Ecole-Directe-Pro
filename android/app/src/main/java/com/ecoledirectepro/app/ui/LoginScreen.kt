@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
@@ -76,7 +75,6 @@ fun LoginScreen(viewModel: AppViewModel) {
     var remember by remember { mutableStateOf(remembered.isNotBlank()) }
     var showPassword by remember { mutableStateOf(false) }
     var submitting by remember { mutableStateOf(false) }
-    var demoLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var identifiantError by remember { mutableStateOf<String?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
@@ -357,51 +355,6 @@ fun LoginScreen(viewModel: AppViewModel) {
                 lineHeight = 17.sp,
             )
         }
-
-        Spacer(Modifier.height(18.dp))
-
-        // Séparateur « ou »
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.weight(1f).height(1.dp).background(AppColors.Slate200))
-            Text(
-                "OU",
-                color = AppColors.Slate400,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-                modifier = Modifier.padding(horizontal = 12.dp),
-            )
-            Box(modifier = Modifier.weight(1f).height(1.dp).background(AppColors.Slate200))
-        }
-
-        Spacer(Modifier.height(16.dp))
-        SecondaryButton(
-            text = if (demoLoading) "Préparation de la démo…" else "Explorer la démo",
-            onClick = {
-                if (!demoLoading) {
-                    error = null
-                    viewModel.clearNotice()
-                    demoLoading = true
-                    try {
-                        viewModel.loginDemo()
-                    } catch (demoError: Throwable) {
-                        error = friendlyMessage(demoError)
-                        demoLoading = false
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            loading = demoLoading,
-            icon = Icons.Rounded.AutoAwesome,
-        )
-        Spacer(Modifier.height(7.dp))
-        Text(
-            text = "Sans compte · données fictives pour découvrir l'interface",
-            color = AppColors.Slate400,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
 
         Spacer(Modifier.height(20.dp))
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(AppColors.Slate100))

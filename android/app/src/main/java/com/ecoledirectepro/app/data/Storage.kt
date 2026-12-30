@@ -42,10 +42,6 @@ class Storage(context: Context) {
         }
     }
 
-    private val demoPrefs: SharedPreferences by lazy {
-        appContext.getSharedPreferences("edp_demo_v1", Context.MODE_PRIVATE)
-    }
-
     /* ----------------------------- Session ----------------------------- */
 
     private fun accountToJson(account: SchoolAccount): JSONObject = JSONObject().apply {
@@ -98,7 +94,7 @@ class Storage(context: Context) {
             val o = JSONObject(raw)
             if (o.optInt("version", 0) != 1) return null
             val mode = o.optString("mode", "")
-            if (mode != "live" && mode != "demo") return null
+            if (mode != "live") return null
             val accountsJson = o.optJSONArray("accounts") ?: return null
             val accounts = (0 until accountsJson.length()).mapNotNull { index ->
                 accountsJson.optJSONObject(index)?.let { accountFromJson(it) }
@@ -207,33 +203,6 @@ class Storage(context: Context) {
             prefs.edit().putString("edp.trusted.v1", json.toString()).apply()
         } catch (_: Exception) {
             /* ignore */
-        }
-    }
-
-    /* ------------------- Mode démo : cases / lecture ------------------- */
-
-    fun readDemoOverrides(key: String): Map<Long, Boolean> {
-        val map = mutableMapOf<Long, Boolean>()
-        try {
-            val raw = demoPrefs.getString(key, null) ?: return map
-            val json = JSONObject(raw)
-            for (name in json.keys()) {
-                val id = name.toLongOrNull() ?: continue
-                map[id] = json.optBoolean(name, false)
-            }
-        } catch (_: Exception) {
-            /* le mode démo continue sans persistance */
-        }
-        return map
-    }
-
-    fun writeDemoOverrides(key: String, value: Map<Long, Boolean>) {
-        try {
-            val json = JSONObject()
-            for ((id, done) in value) json.put(id.toString(), done)
-            demoPrefs.edit().putString(key, json.toString()).apply()
-        } catch (_: Exception) {
-            /* le mode démo continue sans persistance */
         }
     }
 }
