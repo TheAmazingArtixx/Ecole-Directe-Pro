@@ -20,6 +20,14 @@ Alternative web moderne, rapide et lisible à **ÉcoleDirecte**, inspirée du cl
 
 ---
 
+## 📱 Application Android (Android Studio)
+
+Le dossier [`android/`](android/README.md) contient le **projet Android Studio natif** (Kotlin + Jetpack Compose) qui reprend la même application : mêmes écrans, même mode démo, même API ÉcoleDirecte v3 (appelée directement, sans proxy), même flux de connexion (GTK, QCM `cn`/`cv`, erreurs 202/505/520/550…), session chiffrée et téléchargement des pièces jointes.
+
+Pour l'ouvrir : Android Studio → **Open** → dossier `android/`, puis lancer sur un émulateur ou un téléphone (Android 8.0 minimum). Détails dans [`android/README.md`](android/README.md).
+
+---
+
 ## 🗂 Architecture du projet
 
 ```text
