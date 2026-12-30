@@ -30,9 +30,11 @@ export interface EdLoginResult {
   data: Record<string, unknown>;
 }
 
-export interface PendingAuthTokens {
-  token?: string;
-  twoFaToken?: string;
+export interface LoginOptions {
+  /** Envoie `sesouvenirdemoi` pour obtenir un jeton de session de longue durée. */
+  remember?: boolean;
+  /** Réutilise le GTK déjà obtenu (relance du login après le QCM). */
+  reuseGtk?: boolean;
 }
 
 function parseJson(text: string): Record<string, unknown> {
@@ -51,11 +53,21 @@ function parseJson(text: string): Record<string, unknown> {
 /**
  * Client bas niveau de l'API v3 ÉcoleDirecte.
  * Toutes les requêtes passent par le proxy Netlify (/api/ed).
+ *
+ * Connexion :
+ * 1. GET /v3/login.awp?gtk=1 → le proxy expose le cookie GTK (x-ed-gtk + x-ed-gtk-cookie).
+ * 2. POST /v3/login.awp avec X-Gtk, le cookie GTK et, comme sur le site officiel,
+ *    identifiant et mot de passe encodés avec encodeURIComponent (sinon les mots
+ *    de passe forts sont refusés en 505).
+ * 3. Code 250 → QCM : POST /v3/connexion/doubleauth.awp?verbe=get puis verbe=post.
+ *    La réponse envoyée dans `choix` est la proposition Base64 brute.
+ * 4. POST /v3/login.awp avec les jetons X-Token / 2FA-Token du QCM et cn / cv.
  */
 export class EdApi {
   token: string;
   twoFaToken: string;
   private gtk = "";
+  private gtkCookie = "";
   onTokens?: (tokens: { token?: string; twoFaToken?: string }) => void;
 
   constructor(init: { token?: string; twoFaToken?: string } = {}) {
@@ -130,7 +142,10 @@ export class EdApi {
     }
   }
 
-  /** Récupère le cookie GTK (via l'en-tête x-ed-gtk exposé par le proxy). */
+  /**
+   * Récupère le cookie GTK via l'en-tête x-ed-gtk exposé par le proxy,
+   * ainsi que les cookies associés (GTK + cookie compagnon) à renvoyer au login.
+   */
   async fetchGtk(force = false): Promise<string> {
     if (this.gtk && !force) return this.gtk;
     const response = await this.request("/v3/login.awp", {
@@ -138,6 +153,7 @@ export class EdApi {
       query: `gtk=1&v=${ED_API_VERSION}`,
     });
     const gtk = (response.headers.get("x-ed-gtk") || response.headers.get("x-gtk") || "").trim();
+    const cookie = (response.headers.get("x-ed-gtk-cookie") || "").trim();
     if (!gtk) {
       throw new ApiError(
         "Impossible de récupérer le jeton de sécurité d'ÉcoleDirecte (GTK). Réessaie dans un instant.",
@@ -145,34 +161,67 @@ export class EdApi {
       );
     }
     this.gtk = gtk;
+    this.gtkCookie = cookie || `GTK=${gtk}`;
     return gtk;
+  }
+
+  private gtkHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {};
+    if (this.gtk) headers["X-Gtk"] = this.gtk;
+    if (this.gtkCookie) headers["X-ED-Gtk-Cookie"] = this.gtkCookie;
+    return headers;
+  }
+
+  private tokenHeaders(): Record<string, string> {
+    const headers: Record<string, string> = {};
+    if (this.token) headers["X-Token"] = this.token;
+    if (this.twoFaToken) headers["2FA-Token"] = this.twoFaToken;
+    return headers;
+  }
+
+  /** Met à jour X-Token et 2FA-Token depuis une réponse d'authentification (y compris en cas de code 250). */
+  private captureAuthHeaders(response: RawResponse, json?: Record<string, unknown> | null): void {
+    // L'en-tête x-token fait foi (comme chez les clients de référence) ; le corps sert de secours.
+    const headerToken = (response.headers.get("x-token") || "").trim();
+    const jsonToken = json && typeof json.token === "string" ? json.token.trim() : "";
+    const nextToken = headerToken || jsonToken;
+    if (nextToken) this.token = nextToken;
+    const nextTwoFa = (response.headers.get("2fa-token") || "").trim();
+    if (nextTwoFa) this.twoFaToken = nextTwoFa;
   }
 
   async login(
     identifiant: string,
     motdepasse: string,
     trusted?: TrustedDeviceTokens | null,
+    options: LoginOptions = {},
   ): Promise<EdLoginResult> {
-    const gtk = await this.fetchGtk(true);
+    await this.fetchGtk(!options.reuseGtk);
+
     const payload: Record<string, unknown> = {
-      identifiant,
-      motdepasse,
-      isRelogin: false,
+      // ÉcoleDirecte attend les identifiants encodés comme le formulaire du site officiel :
+      // sans cela, les mots de passe contenant certains caractères sont refusés (code 505).
+      identifiant: encodeURIComponent(identifiant),
+      motdepasse: encodeURIComponent(motdepasse),
+      isReLogin: false,
+      sesouvenirdemoi: options.remember === true,
       uuid: "",
+      fa: [],
     };
-    if (trusted?.cn && trusted?.cv) payload.fa = [{ cn: trusted.cn, cv: trusted.cv }];
+    if (trusted?.cn && trusted?.cv) {
+      // L'API accepte cn/cv à la racine (clients récents) et dans fa (documentation QCM).
+      payload.cn = trusted.cn;
+      payload.cv = trusted.cv;
+      payload.fa = [{ cn: trusted.cn, cv: trusted.cv }];
+    }
 
     const response = await this.request("/v3/login.awp", {
       query: `v=${ED_API_VERSION}`,
       body: payload,
-      headers: { "X-Gtk": gtk },
+      headers: { ...this.gtkHeaders(), ...this.tokenHeaders() },
     });
     const json = parseJson(response.text);
-
-    const token = (typeof json.token === "string" && json.token) || response.headers.get("x-token") || "";
-    const twoFaToken = response.headers.get("2fa-token") || "";
-    if (token) this.token = token;
-    if (twoFaToken) this.twoFaToken = twoFaToken;
+    this.captureAuthHeaders(response, json);
 
     return {
       code: Number(json.code ?? 0),
@@ -183,53 +232,54 @@ export class EdApi {
     };
   }
 
-  private pendingHeaders(tokens?: PendingAuthTokens): Record<string, string> {
-    const headers: Record<string, string> = {};
-    const token = tokens?.token || this.token;
-    const twoFa = tokens?.twoFaToken || this.twoFaToken;
-    if (token) headers["X-Token"] = token;
-    if (twoFa) headers["2FA-Token"] = twoFa;
-    return headers;
+  private async requestDoubleAuth(
+    verbe: "get" | "post",
+    body: Record<string, unknown>,
+  ): Promise<{ code: number; message: string | null; data: Record<string, unknown> }> {
+    const response = await this.request("/v3/connexion/doubleauth.awp", {
+      query: `verbe=${verbe}&v=${ED_API_VERSION}`,
+      body,
+      headers: { ...this.gtkHeaders(), ...this.tokenHeaders() },
+    });
+    const json = parseJson(response.text);
+    this.captureAuthHeaders(response, json);
+    return {
+      code: Number(json.code ?? 0),
+      message: typeof json.message === "string" ? json.message : null,
+      data: json.data && typeof json.data === "object" ? (json.data as Record<string, unknown>) : {},
+    };
   }
 
-  async getSecurityQuestion(tokens?: PendingAuthTokens): Promise<{
+  async getSecurityQuestion(): Promise<{
     code: number;
     message: string | null;
     data: { question?: string; propositions?: string[] };
   }> {
-    const response = await this.request("/v3/connexion/doubleauth.awp", {
-      query: `verbe=get&v=${ED_API_VERSION}`,
-      body: {},
-      headers: this.pendingHeaders(tokens),
-    });
-    const json = parseJson(response.text);
+    const result = await this.requestDoubleAuth("get", {});
     return {
-      code: Number(json.code ?? 0),
-      message: typeof json.message === "string" ? json.message : null,
-      data: json.data && typeof json.data === "object" ? (json.data as { question?: string; propositions?: string[] }) : {},
+      ...result,
+      data: result.data as { question?: string; propositions?: string[] },
     };
   }
 
+  /**
+   * Répond au QCM. `choix` doit être la proposition Base64 brute renvoyée par l'API
+   * (celle affichée à l'écran est décodée uniquement pour l'utilisateur).
+   */
   async answerSecurityQuestion(
     choix: string,
-    tokens?: PendingAuthTokens,
   ): Promise<{ code: number; message: string | null; data: { cn?: string; cv?: string } }> {
-    const response = await this.request("/v3/connexion/doubleauth.awp", {
-      query: `verbe=post&v=${ED_API_VERSION}`,
-      body: { choix },
-      headers: this.pendingHeaders(tokens),
-    });
-    const json = parseJson(response.text);
+    const result = await this.requestDoubleAuth("post", { choix });
     return {
-      code: Number(json.code ?? 0),
-      message: typeof json.message === "string" ? json.message : null,
-      data: json.data && typeof json.data === "object" ? (json.data as { cn?: string; cv?: string }) : {},
+      ...result,
+      data: result.data as { cn?: string; cv?: string },
     };
   }
 
   private applyRotatedTokens(json: Record<string, unknown> | null, headers: Headers): void {
     const nextToken =
-      (json && typeof json.token === "string" && json.token) || headers.get("x-token") || "";
+      (headers.get("x-token") || "").trim() ||
+      (json && typeof json.token === "string" ? json.token.trim() : "");
     if (nextToken && nextToken !== this.token) {
       this.token = nextToken;
       this.onTokens?.({ token: nextToken });
@@ -248,11 +298,7 @@ export class EdApi {
     body: unknown = {},
   ): Promise<{ code: number; message?: string | null; data?: T; token?: string }> {
     const fullQuery = [query, `v=${ED_API_VERSION}`].filter(Boolean).join("&");
-    const headers: Record<string, string> = {};
-    if (this.token) headers["X-Token"] = this.token;
-    if (this.twoFaToken) headers["2FA-Token"] = this.twoFaToken;
-
-    const response = await this.request(path, { query: fullQuery, body, headers });
+    const response = await this.request(path, { query: fullQuery, body, headers: this.tokenHeaders() });
     const json = parseJson(response.text);
     this.applyRotatedTokens(json, response.headers);
 
@@ -273,11 +319,7 @@ export class EdApi {
 
   async postBlob(path: string, query: string, body: unknown = {}): Promise<Blob> {
     const fullQuery = [query, `v=${ED_API_VERSION}`].filter(Boolean).join("&");
-    const headers: Record<string, string> = {};
-    if (this.token) headers["X-Token"] = this.token;
-    if (this.twoFaToken) headers["2FA-Token"] = this.twoFaToken;
-
-    const response = await this.request(path, { query: fullQuery, body, headers, binary: true });
+    const response = await this.request(path, { query: fullQuery, body, headers: this.tokenHeaders(), binary: true });
     this.applyRotatedTokens(null, response.headers);
     if (!response.blob) throw new ApiError("Le fichier n'a pas pu être téléchargé.");
     return response.blob;

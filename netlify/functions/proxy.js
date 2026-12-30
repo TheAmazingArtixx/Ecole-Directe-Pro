@@ -4,7 +4,8 @@
  * - Relaie uniquement les requêtes autorisées vers https://api.ecoledirecte.com
  * - Contourne CORS : le navigateur appelle /api/ed/* (même origine)
  * - Capture le cookie GTK renvoyé par /v3/login.awp?gtk=1 et l'expose au client
- *   dans l'en-tête x-ed-gtk (le client le renvoie ensuite dans X-Gtk au login).
+ *   dans les en-têtes x-ed-gtk et x-ed-gtk-cookie (le client les renvoie ensuite
+ *   au login via X-Gtk et x-ed-gtk-cookie, que le proxy transmet en Cookie).
  *
  * Aucun secret n'est stocké ici : le token ÉcoleDirecte reste côté navigateur.
  */
@@ -97,15 +98,37 @@ function readSetCookies(headers) {
   return raw.split(/,(?=\s*[A-Za-z0-9_\-]+=)/);
 }
 
-function extractGtk(headers) {
-  const fromHeader = headers.get("x-gtk") || headers.get("x-ed-gtk");
-  if (fromHeader) return fromHeader;
+function sanitizeHeaderValue(value) {
+  if (!value) return "";
+  return String(value).replace(/[\r\n]+/g, "").trim();
+}
 
-  for (const cookie of readSetCookies(headers)) {
-    const match = /^\s*GTK=([^;]+)/i.exec(cookie);
-    if (match && match[1]) return match[1].trim();
+/**
+ * Récupère le GTK et les cookies associés (cookie GTK + cookie compagnon) émis par
+ * ÉcoleDirecte. Le navigateur ne pouvant pas définir Cookie lui-même, le client
+ * renvoie cet ensemble via x-ed-gtk-cookie et le proxy le transmet à l'API.
+ */
+function extractGtkAuth(headers) {
+  const fromHeader = sanitizeHeaderValue(headers.get("x-gtk") || headers.get("x-ed-gtk"));
+  const pairs = [];
+  let cookieGtk = "";
+
+  for (const rawCookie of readSetCookies(headers)) {
+    const pair = String(rawCookie).split(";")[0].trim();
+    if (!pair) continue;
+    const eq = pair.indexOf("=");
+    if (eq <= 0) continue;
+    const name = pair.slice(0, eq).trim();
+    const value = pair.slice(eq + 1).trim();
+    if (!name) continue;
+    if (!pairs.includes(pair)) pairs.push(pair);
+    if (name.toLowerCase() === "gtk" && !cookieGtk) cookieGtk = value;
   }
-  return "";
+
+  const gtk = fromHeader || cookieGtk;
+  if (!gtk) return null;
+  const companionPairs = pairs.filter((pair) => !/^gtk=/i.test(pair));
+  return { gtk, cookie: [`GTK=${gtk}`, ...companionPairs].join("; ") };
 }
 
 export default async function handler(request) {
@@ -114,7 +137,7 @@ export default async function handler(request) {
       status: 204,
       headers: {
         "access-control-allow-methods": "GET, POST, OPTIONS",
-        "access-control-allow-headers": "Content-Type, X-ED-Path, X-Token, 2FA-Token, X-Gtk",
+        "access-control-allow-headers": "Content-Type, X-ED-Path, X-Token, 2FA-Token, X-Gtk, X-ED-Gtk-Cookie",
       },
     });
   }
@@ -163,9 +186,20 @@ export default async function handler(request) {
     Referer: "https://www.ecoledirecte.com/",
   });
 
-  for (const name of ["content-type", "x-token", "2fa-token", "x-gtk"]) {
+  for (const name of ["content-type", "x-token", "2fa-token"]) {
     const value = request.headers.get(name);
     if (value) upstreamHeaders.set(name, value);
+  }
+
+  const incomingGtk = sanitizeHeaderValue(request.headers.get("x-gtk"));
+  if (incomingGtk) upstreamHeaders.set("x-gtk", incomingGtk);
+
+  // Le client renvoie le cookie GTK (x-ed-gtk-cookie) ; le proxy l'envoie en Cookie.
+  const gtkCookie = sanitizeHeaderValue(request.headers.get("x-ed-gtk-cookie"));
+  if (gtkCookie) {
+    upstreamHeaders.set("cookie", gtkCookie);
+  } else if (incomingGtk) {
+    upstreamHeaders.set("cookie", `GTK=${incomingGtk}`);
   }
 
   let body;
@@ -203,8 +237,15 @@ export default async function handler(request) {
     });
     responseHeaders.set("cache-control", "no-store");
 
-    const gtk = extractGtk(upstreamResponse.headers);
-    if (gtk) responseHeaders.set("x-ed-gtk", gtk);
+    // Seule la requête GET /v3/login.awp?gtk=1 expose le GTK et ses cookies ; les éventuels
+    // Set-Cookie d'autres réponses (session, etc.) restent côté proxy.
+    const isGtkRequest =
+      pathname.toLowerCase() === "/v3/login.awp" && new URLSearchParams(search).get("gtk") === "1";
+    const gtkAuth = isGtkRequest ? extractGtkAuth(upstreamResponse.headers) : null;
+    if (gtkAuth) {
+      responseHeaders.set("x-ed-gtk", gtkAuth.gtk);
+      responseHeaders.set("x-ed-gtk-cookie", gtkAuth.cookie);
+    }
 
     const responseBody = await upstreamResponse.arrayBuffer();
     return new Response(responseBody, {

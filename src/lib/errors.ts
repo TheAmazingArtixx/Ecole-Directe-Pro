@@ -15,6 +15,9 @@ export class ApiError extends Error {
 }
 
 const ERROR_MESSAGES: Record<number, string> = {
+  202: "Première connexion : personnalise ton identifiant et ton mot de passe sur le site officiel d'ÉcoleDirecte, puis réessaie ici.",
+  225: "ÉcoleDirecte a refusé la requête (paramètres invalides). Réessaie dans un instant.",
+  240: "Accepte la charte d'utilisation d'ÉcoleDirecte sur le site officiel avant de te connecter ici.",
   250: "Une vérification de sécurité est demandée par ÉcoleDirecte.",
   505: "Identifiant ou mot de passe incorrect. Vérifie tes informations.",
   517: "La version de l'API ÉcoleDirecte n'est plus acceptée. Réessaie plus tard.",

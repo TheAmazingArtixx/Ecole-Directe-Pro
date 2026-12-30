@@ -440,16 +440,16 @@ export function LoginPage() {
               </div>
 
               <div role="radiogroup" aria-label="Réponses proposées" className="mt-4 space-y-2.5">
-                {twoFactor.propositions.map((proposition, index) => {
-                  const selected = qcmChoice === proposition;
+                {twoFactor.choices.map((choice, index) => {
+                  const selected = qcmChoice === choice.value;
                   return (
                     <button
-                      key={`${index}-${proposition}`}
+                      key={`${index}-${choice.value}`}
                       type="button"
                       role="radio"
                       aria-checked={selected}
                       onClick={() => {
-                        setQcmChoice(proposition);
+                        setQcmChoice(choice.value);
                         setQcmError(null);
                       }}
                       className={cn(
@@ -468,7 +468,7 @@ export function LoginPage() {
                       >
                         {selected ? <span className="h-2 w-2 rounded-full bg-white" /> : null}
                       </span>
-                      <span>{proposition}</span>
+                      <span>{choice.label}</span>
                     </button>
                   );
                 })}

@@ -28,7 +28,7 @@ ecole-directe-pro/
 ├── netlify.toml                  # Build, rewrite proxy /api/ed/*, fallback SPA, en-têtes
 ├── netlify/
 │   └── functions/
-│       └── proxy.js              # Netlify Function (v2) : proxy CORS + capture du GTK
+│       └── proxy.js              # Netlify Function (v2) : proxy CORS + capture du GTK et des cookies associés
 ├── public/
 │   ├── favicon.svg
 │   └── images/medal-3d.png       # Visuel 3D de la carte moyenne
@@ -93,10 +93,10 @@ Navigateur → /api/ed/v3/... → Netlify Function proxy → https://api.ecoledi
 
 ### Flux d'authentification
 
-1. `GET /v3/login.awp?gtk=1&v=4.75.0` → l'API renvoie un cookie `GTK` ; le proxy le capture et l'expose au client dans l'en-tête `x-ed-gtk`.
-2. `POST /v3/login.awp` avec `X-Gtk: <gtk>` et le corps `data={"identifiant":…,"motdepasse":…}`.
-3. Si l'API demande une vérification (`code 250`), le client appelle `GET /v3/connexion/doubleauth.awp?verbe=get`, affiche la question, puis `POST /v3/connexion/doubleauth.awp?verbe=post` avec la réponse choisie → récupère `cn` et `cv`, puis relance le login.
-4. Les jetons `X-Token` et `2FA-Token` sont gérés automatiquement par `EdApi`, y compris leur rotation.
+1. `GET /v3/login.awp?gtk=1&v=4.75.0` → l'API renvoie le cookie `GTK` et son cookie compagnon ; le proxy les expose dans `x-ed-gtk` et `x-ed-gtk-cookie`, puis transmet le cookie au login (`Cookie`).
+2. `POST /v3/login.awp` avec `X-Gtk`, le cookie GTK et le corps `data={"identifiant":…,"motdepasse":…}`. Comme le site officiel, `identifiant` et `motdepasse` sont encodés avec `encodeURIComponent` : sans cela, les mots de passe forts sont refusés (`code 505`).
+3. Si l'API demande une vérification (`code 250`), le client appelle `POST /v3/connexion/doubleauth.awp?verbe=get` avec les jetons `X-Token` / `2FA-Token` renvoyés par le login, affiche la question décodée, puis `POST /v3/connexion/doubleauth.awp?verbe=post` avec la proposition **Base64 brute** choisie → récupère `cn` et `cv`, puis relance le login avec `cn` / `cv` (à la racine et dans `fa`).
+4. Les jetons `X-Token` et `2FA-Token` sont gérés automatiquement par `EdApi`, y compris leur rotation pendant le QCM.
 
 ### Principaux endpoints utilisés
 
@@ -197,9 +197,10 @@ Chaque `git push` sur `main` redéploie automatiquement le site. Les pull reques
 ## 🧪 Vérifications effectuées
 
 - `npm run build` : TypeScript strict + build Vite OK.
-- Proxy local testé : `GET /api/ed/v3/login.awp?gtk=1&v=4.75.0` renvoie bien `x-ed-gtk` ; un login avec des identifiants invalides renvoie `code: 505` puis le message d'erreur attendu côté interface.
+- Proxy local testé : `GET /api/ed/v3/login.awp?gtk=1&v=4.75.0` renvoie `x-ed-gtk` et le cookie GTK associé (`x-ed-gtk-cookie`, 2 cookies) ; un login avec des identifiants invalides renvoie `code: 505` puis le message d'erreur attendu côté interface.
+- Flux de connexion et QCM testé de bout en bout avec des réponses API simulées (client + interface) : identifiants encodés (`encodeURIComponent`), code `250`, question et propositions décodées à l'affichage, envoi de la proposition **Base64 brute** dans `choix`, rotation des jetons `X-Token` / `2FA-Token`, renvoi de `cn` / `cv` (racine + `fa`) et message d'erreur `550` en cas de mauvaise réponse.
 - Parcours démo testé sur ordinateur et mobile : connexion, tableau de bord, notes (simulateur + bulletin), devoirs (case à cocher + contenu de séance), emploi du temps (semaine, jour, modal de cours), messagerie (lecture, non lu, tiroir mobile), vie scolaire, page 404, actualisation et déconnexion.
-- **Non testé** : la connexion avec de vrais identifiants ÉcoleDirecte et les comptes famille réels (nécessitent un compte valide et, selon l'IP, une question de sécurité QCM).
+- **Non testé** : la connexion avec un vrai compte ÉcoleDirecte (mot de passe valide et vrai QCM), les comptes famille réels et le déploiement Netlify effectif.
 
 ---
 

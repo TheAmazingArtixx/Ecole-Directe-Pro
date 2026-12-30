@@ -38,8 +38,6 @@ interface PendingAuth {
   identifiant: string;
   motdepasse: string;
   remember: boolean;
-  token: string;
-  twoFaToken: string;
 }
 
 interface AuthContextValue {
@@ -230,34 +228,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       const api = new EdApi();
       const trusted = await loadTrustedDevice(id);
-      const result = await api.login(id, motdepasse, trusted);
+      const result = await api.login(id, motdepasse, trusted, { remember });
 
       if (result.code === 250) {
-        const pendingTokens = { token: result.token, twoFaToken: result.twoFaToken };
-        const questionResponse = await api.getSecurityQuestion(pendingTokens);
+        // Les jetons X-Token / 2FA-Token renvoyés par le login sont conservés dans `api`.
+        const questionResponse = await api.getSecurityQuestion();
         if (questionResponse.code !== 200 || !questionResponse.data.question) {
           throw new ApiError(apiErrorMessage(questionResponse.code, questionResponse.message), {
             code: questionResponse.code,
           });
         }
         const rawPropositions = Array.isArray(questionResponse.data.propositions)
-          ? questionResponse.data.propositions
+          ? questionResponse.data.propositions.filter(
+              (proposition): proposition is string => typeof proposition === "string" && proposition.length > 0,
+            )
           : [];
         if (rawPropositions.length === 0) {
           throw new ApiError("ÉcoleDirecte a demandé une vérification, mais aucune réponse n'a été proposée. Réessaie.");
         }
 
-        pendingRef.current = {
-          api,
-          identifiant: id,
-          motdepasse,
-          remember,
-          token: result.token,
-          twoFaToken: result.twoFaToken,
-        };
+        pendingRef.current = { api, identifiant: id, motdepasse, remember };
         setTwoFactor({
           question: decodeSecurityText(questionResponse.data.question),
-          propositions: rawPropositions.map((proposition) => decodeSecurityText(proposition)),
+          // Le libellé est décodé pour l'affichage ; la valeur Base64 brute est renvoyée à l'API.
+          choices: rawPropositions.map((proposition) => ({
+            label: decodeSecurityText(proposition),
+            value: proposition,
+          })),
         });
         return { status: "two-factor" };
       }
@@ -279,14 +276,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new ApiError("La vérification a expiré. Relance la connexion.");
       }
 
-      const tokens = { token: pending.token, twoFaToken: pending.twoFaToken };
-      const answer = await pending.api.answerSecurityQuestion(choix, tokens);
+      const answer = await pending.api.answerSecurityQuestion(choix);
       if (answer.code !== 200 || !answer.data.cn || !answer.data.cv) {
         throw new ApiError(apiErrorMessage(answer.code, answer.message), { code: answer.code });
       }
 
       const trusted = { cn: answer.data.cn, cv: answer.data.cv };
-      const result = await pending.api.login(pending.identifiant, pending.motdepasse, trusted);
+      // Même GTK et mêmes jetons X-Token / 2FA-Token que pour le QCM.
+      const result = await pending.api.login(pending.identifiant, pending.motdepasse, trusted, {
+        remember: pending.remember,
+        reuseGtk: true,
+      });
 
       if (result.code === 250) {
         throw new ApiError("ÉcoleDirecte redemande la vérification de sécurité. Réessaie dans un instant.");
@@ -295,8 +295,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new ApiError(apiErrorMessage(result.code, result.message), { code: result.code });
       }
 
-      if (pending.remember) await saveTrustedDevice(pending.identifiant, trusted);
       await finalizeLiveLogin(pending.api, result, pending.remember, pending.identifiant);
+      // Enregistré uniquement une fois la connexion complètement validée.
+      if (pending.remember) await saveTrustedDevice(pending.identifiant, trusted);
     },
     [finalizeLiveLogin],
   );

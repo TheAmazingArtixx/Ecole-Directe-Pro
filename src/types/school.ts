@@ -41,9 +41,16 @@ export interface TrustedDeviceTokens {
   cv: string;
 }
 
+export interface SecurityQuestionChoice {
+  /** Texte décodé affiché à l'utilisateur. */
+  label: string;
+  /** Proposition Base64 brute à renvoyer à l'API. */
+  value: string;
+}
+
 export interface SecurityQuestion {
   question: string;
-  propositions: string[];
+  choices: SecurityQuestionChoice[];
 }
 
 export type LoginOutcome = { status: "authenticated" } | { status: "two-factor" };
