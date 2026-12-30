@@ -131,7 +131,7 @@ Les contenus HTML venant d'ÉcoleDirecte (devoirs, séances, messages) sont déc
 
 ## 🚀 Démarrage local
 
-Prérequis : **Node.js 20+** et npm.
+Prérequis : **Node.js 20 ou plus récent** (22 recommandé, version utilisée sur Netlify) et npm.
 
 ```bash
 npm install
@@ -153,25 +153,32 @@ Aucune clé secrète n'est nécessaire. Sur Netlify, ces variables (facultatives
 
 ## 🌐 Déployer sur Netlify (GitHub → Netlify)
 
-### 1. Pousser le code sur GitHub
+### 1. Récupérer ou mettre à jour le code
+
+Le code est déjà poussé sur la branche `main` du dépôt GitHub [TheAmazingArtixx/Ecole-Directe-Pro](https://github.com/TheAmazingArtixx/Ecole-Directe-Pro).
+
+```bash
+git clone https://github.com/TheAmazingArtixx/Ecole-Directe-Pro.git
+cd Ecole-Directe-Pro
+```
+
+Pour une modification ultérieure, pousse-la sur `main` :
 
 ```bash
 git add .
-git commit -m "École Directe Pro : application complète"
-git branch -M main
-git remote add origin https://github.com/<ton-compte>/Ecole-Directe-Pro.git   # si le remote n'existe pas déjà
-git push -u origin main
+git commit -m "Ma modification"
+git push origin main
 ```
 
 ### 2. Importer le dépôt sur Netlify
 
 1. Va sur [app.netlify.com](https://app.netlify.com) → **Add new site → Import an existing project**.
-2. Choisis **GitHub**, autorise Netlify puis sélectionne le dépôt `Ecole-Directe-Pro`.
+2. Choisis **GitHub**, autorise Netlify puis sélectionne le dépôt `Ecole-Directe-Pro` et la branche `main`.
 3. Netlify lit automatiquement `netlify.toml` ; vérifie simplement :
    - **Build command** : `npm run build`
    - **Publish directory** : `dist`
    - **Functions directory** : `netlify/functions`
-   - **Node version** : `20`
+   - **Node version** : `22` (déjà défini dans `netlify.toml`)
 4. Clique sur **Deploy site**. Le site est en ligne à l'issue du build.
 
 Chaque `git push` sur `main` redéploie automatiquement le site. Les pull requests bénéficient de **deploy previews** Netlify.
