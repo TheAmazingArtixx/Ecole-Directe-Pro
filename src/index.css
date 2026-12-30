@@ -1,0 +1,359 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-white font-sans text-slate-900 antialiased;
+    font-feature-settings: "ss01" on, "cv11" on;
+    text-rendering: optimizeLegibility;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+    letter-spacing: -0.025em;
+  }
+
+  ::selection {
+    @apply bg-brand-100 text-brand-900;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    outline: none;
+  }
+
+  :focus-visible {
+    @apply ring-2 ring-brand-500/60 ring-offset-2 ring-offset-white;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+@layer components {
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 2px 6px rgba(16, 24, 40, 0.04), 0 28px 60px -28px rgba(27, 100, 242, 0.35);
+  }
+
+  .grid-dots {
+    background-image: radial-gradient(circle, rgba(27, 100, 242, 0.16) 1px, transparent 1.5px);
+    background-size: 22px 22px;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .thin-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+  }
+
+  .thin-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .thin-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.45);
+    border-radius: 999px;
+  }
+
+  .skeleton {
+    @apply relative overflow-hidden rounded-xl bg-slate-100;
+  }
+
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+
+  /* Contenu HTML issu d'ÉcoleDirecte (devoirs, séances, messages) */
+  .prose-ed {
+    @apply text-[14.5px] leading-[1.75] text-slate-600;
+    overflow-wrap: anywhere;
+  }
+
+  .prose-ed > :first-child {
+    margin-top: 0 !important;
+  }
+
+  .prose-ed > :last-child {
+    margin-bottom: 0 !important;
+  }
+
+  .prose-ed p {
+    @apply mb-3;
+  }
+
+  .prose-ed strong,
+  .prose-ed b {
+    @apply font-semibold text-slate-900;
+  }
+
+  .prose-ed em,
+  .prose-ed i {
+    font-style: italic;
+  }
+
+  .prose-ed u {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .prose-ed s {
+    text-decoration: line-through;
+  }
+
+  .prose-ed ul {
+    @apply my-3 list-disc space-y-1.5 pl-5 marker:text-brand-400;
+  }
+
+  .prose-ed ol {
+    @apply my-3 list-decimal space-y-1.5 pl-5 marker:font-semibold marker:text-brand-500;
+  }
+
+  .prose-ed li {
+    @apply pl-1;
+  }
+
+  .prose-ed a {
+    @apply font-medium text-brand-600 underline decoration-brand-200 underline-offset-2 transition-colors hover:decoration-brand-500;
+  }
+
+  .prose-ed h1,
+  .prose-ed h2,
+  .prose-ed h3,
+  .prose-ed h4 {
+    @apply mb-2 mt-5 font-semibold text-slate-900;
+  }
+
+  .prose-ed h1 {
+    @apply text-xl;
+  }
+
+  .prose-ed h2 {
+    @apply text-lg;
+  }
+
+  .prose-ed h3,
+  .prose-ed h4 {
+    @apply text-base;
+  }
+
+  .prose-ed blockquote {
+    @apply my-3 rounded-r-2xl border-l-[3px] border-brand-300 bg-brand-50/60 py-2.5 pl-4 pr-3 text-slate-600;
+  }
+
+  .prose-ed code {
+    @apply rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[13px] text-slate-800;
+  }
+
+  .prose-ed pre {
+    @apply my-3 overflow-x-auto rounded-2xl bg-slate-900 p-4 font-mono text-[13px] text-slate-100;
+  }
+
+  .prose-ed hr {
+    @apply my-4 border-slate-200;
+  }
+
+  .prose-ed table {
+    @apply my-3 w-full border-collapse overflow-hidden rounded-xl text-left text-[13.5px];
+  }
+
+  .prose-ed th,
+  .prose-ed td {
+    @apply border border-slate-200 px-3 py-2 align-top;
+  }
+
+  .prose-ed th {
+    @apply bg-slate-50 font-semibold text-slate-700;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .animation-delay-100 {
+    animation-delay: 100ms;
+  }
+
+  .animation-delay-200 {
+    animation-delay: 200ms;
+  }
+
+  .animation-delay-300 {
+    animation-delay: 300ms;
+  }
+
+  .animation-delay-400 {
+    animation-delay: 400ms;
+  }
+}
+
+/* Douces animations pour les éléments SVG du visuel d'accueil */
+.svg-float {
+  animation: svgFloat 6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.svg-float-slow {
+  animation: svgFloat 9s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-delay: -3s;
+}
+
+.svg-float-reverse {
+  animation: svgFloatReverse 7.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation-delay: -2s;
+}
+
+@keyframes svgFloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(-1.2deg);
+  }
+}
+
+@keyframes svgFloatReverse {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(9px) rotate(1.4deg);
+  }
+}
+
+.check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: draw-check 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Impression du bulletin (la classe printing-bulletin est posée sur <body> quand le bulletin est ouvert) */
+@media print {
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body.printing-bulletin #root {
+    display: none !important;
+  }
+
+  body.printing-bulletin .modal-root {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+  }
+
+  body.printing-bulletin .modal-backdrop {
+    display: none !important;
+  }
+
+  body.printing-bulletin .modal-panel {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    animation: none !important;
+    transform: none !important;
+  }
+
+  body.printing-bulletin .modal-scroll {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  body.printing-bulletin .no-print {
+    display: none !important;
+  }
+
+  body.printing-bulletin .print-area {
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 28px 32px !important;
+  }
+
+  .print-area {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

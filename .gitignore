@@ -1,0 +1,24 @@
+# Dépendances
+node_modules
+
+# Build
+dist
+dist-ssr
+.netlify
+
+# Environnement
+.env
+.env.local
+.env.*.local
+
+# Références locales / captures
+.ref
+.screenshots
+
+# Éditeurs & système
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
