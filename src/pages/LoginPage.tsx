@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
@@ -8,7 +8,6 @@ import {
   EyeOff,
   Lock,
   ShieldCheck,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -22,7 +21,6 @@ import { Button } from "../components/ui/Button";
 import { Modal } from "../components/ui/Modal";
 
 export function LoginPage() {
-  const navigate = useNavigate();
   const location = useLocation();
   const {
     status,
@@ -30,7 +28,6 @@ export function LoginPage() {
     submitSecurityAnswer,
     cancelTwoFactor,
     twoFactor,
-    loginDemo,
     notice,
     clearNotice,
   } = useAuth();
@@ -41,7 +38,6 @@ export function LoginPage() {
   const [remember, setRemember] = useState(Boolean(rememberedIdentifier));
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ identifiant?: string; motdepasse?: string }>({});
 
@@ -97,20 +93,6 @@ export function LoginPage() {
       setError(friendlyMessage(loginError));
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleDemo = async () => {
-    if (demoLoading) return;
-    setError(null);
-    if (notice) clearNotice();
-    setDemoLoading(true);
-    try {
-      await loginDemo();
-      navigate("/", { replace: true });
-    } catch (demoError) {
-      setError(friendlyMessage(demoError));
-      setDemoLoading(false);
     }
   };
 
@@ -337,30 +319,6 @@ export function LoginPage() {
               </span>
             </p>
           </form>
-
-          <div className="relative my-5">
-            <div className="absolute inset-0 flex items-center" aria-hidden="true">
-              <div className="w-full border-t border-slate-200/80" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="bg-white px-3 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">ou</span>
-            </div>
-          </div>
-
-          <Button
-            variant="secondary"
-            size="lg"
-            fullWidth
-            loading={demoLoading}
-            onClick={handleDemo}
-            leftIcon={<Sparkles className="h-4 w-4 text-brand-500" aria-hidden="true" />}
-            rightIcon={<ArrowRight className="h-4 w-4 text-slate-400" aria-hidden="true" />}
-          >
-            {demoLoading ? "Préparation de la démo…" : "Explorer la démo"}
-          </Button>
-          <p className="mt-2 text-center text-xs text-slate-400">
-            Sans compte · données fictives pour découvrir l'interface
-          </p>
         </div>
 
         <footer className="mx-auto flex w-full max-w-[430px] flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-5 text-[11.5px] text-slate-400">

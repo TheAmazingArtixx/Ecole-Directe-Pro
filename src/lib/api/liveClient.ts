@@ -38,8 +38,6 @@ function ensureSuccess(json: EdJson, okCodes: number[] = [200]): void {
 
 /** Client ÉcoleDirecte réel (API v3 via le proxy Netlify). */
 export class LiveSchoolClient implements SchoolClient {
-  readonly mode = "live" as const;
-
   constructor(
     private readonly api: EdApi,
     private readonly account: SchoolAccount,

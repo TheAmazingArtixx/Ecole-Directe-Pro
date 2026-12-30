@@ -86,7 +86,6 @@ interface DataContextValue {
 
   refreshTick: number;
   refreshAll: () => void;
-  isDemo: boolean;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -100,8 +99,6 @@ export function DataProvider({
   expireSession: () => void;
   children: ReactNode;
 }) {
-  const isDemo = client.mode === "demo";
-
   const [grades, setGrades] = useState<GradesData | undefined>();
   const [gradesLoading, setGradesLoading] = useState(true);
   const [gradesError, setGradesError] = useState<string | undefined>();
@@ -590,7 +587,6 @@ export function DataProvider({
 
       refreshTick,
       refreshAll,
-      isDemo,
     }),
     [
       grades,
@@ -628,7 +624,6 @@ export function DataProvider({
       unreadCount,
       refreshTick,
       refreshAll,
-      isDemo,
     ],
   );
 

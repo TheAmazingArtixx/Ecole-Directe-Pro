@@ -18,8 +18,6 @@ import type {
 import { EdApi } from "../lib/api/edApi";
 import { LiveSchoolClient } from "../lib/api/liveClient";
 import { normalizeLoginAccounts } from "../lib/api/normalize";
-import { DemoSchoolClient } from "../lib/demo/demoClient";
-import { DEMO_STUDENT } from "../lib/demo/demoData";
 import { ApiError, apiErrorMessage } from "../lib/errors";
 import {
   clearStoredAuth,
@@ -50,7 +48,6 @@ interface AuthContextValue {
   login: (identifiant: string, motdepasse: string, remember: boolean) => Promise<LoginOutcome>;
   submitSecurityAnswer: (choix: string) => Promise<void>;
   cancelTwoFactor: () => void;
-  loginDemo: () => Promise<void>;
   logout: (notice?: string) => void;
   expireSession: () => void;
   switchAccount: (accountId: number) => void;
@@ -75,33 +72,6 @@ function activeAccountOf(session: StoredSession): SchoolAccount | null {
   return session.accounts.find((account) => account.id === session.activeAccountId) ?? session.accounts[0] ?? null;
 }
 
-function makeDemoSession(): StoredSession {
-  const now = new Date().toISOString();
-  return {
-    version: 1,
-    mode: "demo",
-    token: "demo-session",
-    accounts: [
-      {
-        id: DEMO_STUDENT.id,
-        type: "E",
-        firstName: DEMO_STUDENT.firstName,
-        lastName: DEMO_STUDENT.lastName,
-        email: DEMO_STUDENT.email,
-        schoolName: DEMO_STUDENT.schoolName,
-        className: DEMO_STUDENT.className,
-        classCode: DEMO_STUDENT.classCode,
-        modules: [],
-        identifiant: DEMO_STUDENT.identifiant,
-      },
-    ],
-    activeAccountId: DEMO_STUDENT.id,
-    remember: false,
-    createdAt: now,
-    lastLoginAt: now,
-  };
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
   const [session, setSession] = useState<StoredSession | null>(null);
@@ -115,7 +85,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clientRef = useRef<SchoolClient | null>(null);
 
   const buildClient = useCallback((target: StoredSession, api: EdApi | null): SchoolClient | null => {
-    if (target.mode === "demo") return new DemoSchoolClient();
     if (!api) return null;
     const account = activeAccountOf(target);
     if (!account) return null;
@@ -134,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const bindTokenPersistence = useCallback((api: EdApi) => {
     api.onTokens = (tokens) => {
       const current = sessionRef.current;
-      if (!current || current.mode !== "live") return;
+      if (!current) return;
       const next: StoredSession = {
         ...current,
         token: tokens.token ?? current.token,
@@ -162,12 +131,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const account = activeAccountOf(stored);
         const normalized: StoredSession = { ...stored, activeAccountId: account?.id ?? stored.activeAccountId };
-        let api: EdApi | null = null;
-        if (normalized.mode === "live") {
-          api = new EdApi({ token: normalized.token, twoFaToken: normalized.twoFaToken });
-          apiRef.current = api;
-          bindTokenPersistence(api);
-        }
+        const api = new EdApi({ token: normalized.token, twoFaToken: normalized.twoFaToken });
+        apiRef.current = api;
+        bindTokenPersistence(api);
         applyRuntime(normalized, api);
       } catch {
         if (!cancelled) setStatus("unauthenticated");
@@ -191,7 +157,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const now = new Date().toISOString();
       const next: StoredSession = {
         version: 1,
-        mode: "live",
         token: result.token || api.token,
         twoFaToken: result.twoFaToken || api.twoFaToken || undefined,
         accounts,
@@ -307,21 +272,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTwoFactor(null);
   }, []);
 
-  const loginDemo = useCallback(async () => {
-    const demoSession = makeDemoSession();
-    const saved = await saveSession(demoSession);
-    const demoClient = new DemoSchoolClient();
-    apiRef.current = null;
-    pendingRef.current = null;
-    setTwoFactor(null);
-    setNotice(null);
-    sessionRef.current = saved;
-    clientRef.current = demoClient;
-    setSession(saved);
-    setClient(demoClient);
-    setStatus("authenticated");
-  }, []);
-
   const logout = useCallback((message?: string) => {
     clearStoredAuth();
     apiRef.current = null;
@@ -348,11 +298,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const next: StoredSession = { ...current, activeAccountId: accountId };
       sessionRef.current = next;
       setSession(next);
-      if (next.mode === "live") {
-        const accountClient = apiRef.current ? new LiveSchoolClient(apiRef.current, account) : null;
-        clientRef.current = accountClient;
-        setClient(accountClient);
-      }
+      const accountClient = apiRef.current ? new LiveSchoolClient(apiRef.current, account) : null;
+      clientRef.current = accountClient;
+      setClient(accountClient);
       void saveSession(next).catch(() => undefined);
     },
     [],
@@ -373,7 +321,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       submitSecurityAnswer,
       cancelTwoFactor,
-      loginDemo,
       logout,
       expireSession,
       switchAccount,
@@ -389,7 +336,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       login,
       submitSecurityAnswer,
       cancelTwoFactor,
-      loginDemo,
       logout,
       expireSession,
       switchAccount,

@@ -19,6 +19,16 @@ const VAULT_KEY_ID = "session-key";
 const SESSION_KEY = "edp.session.v1";
 const TRUSTED_KEY = "edp.trusted.v1";
 const IDENTIFIER_KEY = "edp.identifier.v1";
+const LEGACY_DEMO_KEYS = ["edp.demo.done.v1", "edp.demo.read.v1"];
+
+function purgeLegacyDemoData(): void {
+  if (typeof window === "undefined") return;
+  try {
+    for (const key of LEGACY_DEMO_KEYS) window.localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
 
 interface Envelope {
   v: 1;
@@ -166,10 +176,10 @@ async function readEnvelope(storage: Storage): Promise<{ plain: string; encrypte
 
 function isStoredSession(value: unknown): value is StoredSession {
   if (!value || typeof value !== "object") return false;
-  const candidate = value as Partial<StoredSession>;
+  const candidate = value as Partial<StoredSession> & { mode?: unknown };
   return (
     candidate.version === 1 &&
-    (candidate.mode === "live" || candidate.mode === "demo") &&
+    (candidate.mode === undefined || candidate.mode === "live") &&
     typeof candidate.token === "string" &&
     Array.isArray(candidate.accounts) &&
     typeof candidate.activeAccountId === "number"
@@ -178,14 +188,22 @@ function isStoredSession(value: unknown): value is StoredSession {
 
 export async function loadSession(): Promise<StoredSession | null> {
   if (typeof window === "undefined") return null;
+  purgeLegacyDemoData();
   for (const storage of [window.sessionStorage, window.localStorage]) {
     const entry = await readEnvelope(storage);
     if (!entry) continue;
+    let parsed: unknown;
     try {
-      const parsed: unknown = JSON.parse(entry.plain);
-      if (isStoredSession(parsed)) return parsed;
+      parsed = JSON.parse(entry.plain);
     } catch {
-      /* entrée corrompue : on l'ignore */
+      parsed = null;
+    }
+    if (isStoredSession(parsed)) return parsed;
+    // Entrée corrompue ou ancienne session démo : on la supprime.
+    try {
+      storage.removeItem(SESSION_KEY);
+    } catch {
+      /* ignore */
     }
   }
   return null;
@@ -230,6 +248,7 @@ export function clearStoredAuth(): void {
   } catch {
     /* ignore */
   }
+  purgeLegacyDemoData();
 }
 
 function normalizeIdentifier(identifiant: string): string {

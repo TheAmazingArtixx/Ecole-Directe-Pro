@@ -12,7 +12,6 @@ import {
   RefreshCw,
   School,
   ShieldCheck,
-  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -75,7 +74,7 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const { account, session, logout, switchAccount } = useAuth();
-  const { unreadCount, refreshAll, isDemo } = useSchoolData();
+  const { unreadCount, refreshAll } = useSchoolData();
 
   const [refreshing, setRefreshing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -121,11 +120,6 @@ export function AppShell() {
           </p>
           <div className="mt-1.5 flex items-center justify-between gap-2">
             <p className="truncate text-[13px] font-bold text-slate-800">{account.className || "Espace élève"}</p>
-            {isDemo ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">
-                <Sparkles className="h-2.5 w-2.5" aria-hidden="true" /> Démo
-              </span>
-            ) : null}
           </div>
         </div>
 
@@ -225,11 +219,6 @@ export function AppShell() {
           <div className="mx-auto flex h-16 w-full max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
             <div className="hidden min-w-0 items-center gap-3 lg:flex">
               <h1 className="truncate font-display text-[22px] font-bold tracking-tight text-slate-900">{title}</h1>
-              {isDemo ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-brand-600">
-                  <Sparkles className="h-3 w-3" aria-hidden="true" /> Mode démo
-                </span>
-              ) : null}
             </div>
 
             <div className="flex items-center lg:hidden">

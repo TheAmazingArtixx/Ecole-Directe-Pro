@@ -36,7 +36,7 @@ function ProtectedShell() {
   }
 
   return (
-    <DataProvider key={`${session.mode}-${account.id}`} client={client} expireSession={expireSession}>
+    <DataProvider key={account.id} client={client} expireSession={expireSession}>
       <AppShell />
     </DataProvider>
   );

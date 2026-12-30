@@ -9,7 +9,6 @@ Alternative web moderne, rapide et lisible à **ÉcoleDirecte**, inspirée du cl
 ## ✨ Fonctionnalités
 
 - **Connexion sécurisée** : identifiant / mot de passe, gestion du cookie `GTK` (`X-Gtk`), questions de sécurité `cn` / `cv` en cas de nouvelle adresse IP, mémorisation optionnelle de l'identifiant, session chiffrée (AES-GCM 256) et choix « Rester connecté ».
-- **Mode démo complet** : toutes les pages sont explorables sans compte, avec des données fictives générées autour de la date du jour et persistées localement.
 - **Tableau de bord** : prochain cours en direct, agenda du jour, moyenne générale, devoirs à cocher, dernières notes, derniers messages et alertes de vie scolaire.
 - **Notes & bulletins** : moyennes par période et par matière, coefficients, graphique d'évolution, comparaison avec la classe, **simulateur de moyenne** (notes fictives) et **bulletin imprimable** (impression / PDF via le navigateur).
 - **Cahier de textes** : devoirs groupés par jour (à faire / terminés / tous), cases à cocher synchronisées avec l'API, contenu de la séance repliable et pièces jointes téléchargeables.
@@ -43,9 +42,6 @@ ecole-directe-pro/
 │   │   │   ├── edApi.ts          # Client HTTP API v3 (GTK, X-Token, 2FA-Token, QCM cn/cv)
 │   │   │   ├── liveClient.ts     # SchoolClient réel (endpoints par compte élève / famille)
 │   │   │   └── normalize.ts      # Normalisation des réponses ÉcoleDirecte
-│   │   ├── demo/
-│   │   │   ├── demoData.ts       # Jeu de données fictif (notes, EDT, devoirs, messages…)
-│   │   │   └── demoClient.ts     # SchoolClient hors-ligne avec persistance locale
 │   │   ├── date.ts               # Dates locales, semaines, libellés français
 │   │   ├── errors.ts             # Erreurs API et messages lisibles
 │   │   ├── grades.ts             # Moyennes, coefficients, simulateur
@@ -53,7 +49,7 @@ ecole-directe-pro/
 │   │   ├── storage.ts            # Coffre chiffré (AES-GCM + IndexedDB), session, cn/cv
 │   │   └── utils.ts              # HTML ÉcoleDirecte (DOMPurify), couleurs matières, formats
 │   ├── context/
-│   │   ├── AuthContext.tsx       # Connexion, QCM, démo, restauration de session, multi-comptes
+│   │   ├── AuthContext.tsx       # Connexion, QCM, restauration de session, multi-comptes
 │   │   └── DataContext.tsx       # Cache et chargement des données du compte actif
 │   ├── components/
 │   │   ├── brand/                # Logo, visuel d'accueil (HeroVisual)
@@ -199,7 +195,6 @@ Chaque `git push` sur `main` redéploie automatiquement le site. Les pull reques
 - `npm run build` : TypeScript strict + build Vite OK.
 - Proxy local testé : `GET /api/ed/v3/login.awp?gtk=1&v=4.75.0` renvoie `x-ed-gtk` et le cookie GTK associé (`x-ed-gtk-cookie`, 2 cookies) ; un login avec des identifiants invalides renvoie `code: 505` puis le message d'erreur attendu côté interface.
 - Flux de connexion et QCM testé de bout en bout avec des réponses API simulées (client + interface) : identifiants encodés (`encodeURIComponent`), code `250`, question et propositions décodées à l'affichage, envoi de la proposition **Base64 brute** dans `choix`, rotation des jetons `X-Token` / `2FA-Token`, renvoi de `cn` / `cv` (racine + `fa`) et message d'erreur `550` en cas de mauvaise réponse.
-- Parcours démo testé sur ordinateur et mobile : connexion, tableau de bord, notes (simulateur + bulletin), devoirs (case à cocher + contenu de séance), emploi du temps (semaine, jour, modal de cours), messagerie (lecture, non lu, tiroir mobile), vie scolaire, page 404, actualisation et déconnexion.
 - **Non testé** : la connexion avec un vrai compte ÉcoleDirecte (mot de passe valide et vrai QCM), les comptes famille réels et le déploiement Netlify effectif.
 
 ---

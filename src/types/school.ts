@@ -1,4 +1,3 @@
-export type AccountMode = "live" | "demo";
 export type AccountType = "E" | "P";
 
 export interface EdModule {
@@ -26,7 +25,6 @@ export interface SchoolAccount {
 
 export interface StoredSession {
   version: 1;
-  mode: AccountMode;
   token: string;
   twoFaToken?: string;
   accounts: SchoolAccount[];
@@ -269,7 +267,7 @@ export interface SchoolLifeData {
 }
 
 /* ------------------------------------------------------------------ */
-/* Client de données (mode réel ou démo)                               */
+/* Client de données ÉcoleDirecte                                      */
 /* ------------------------------------------------------------------ */
 
 export interface HomeworkOverview {
@@ -284,7 +282,6 @@ export interface DownloadableFile {
 }
 
 export interface SchoolClient {
-  mode: AccountMode;
   getGrades(): Promise<GradesData>;
   getHomeworkOverview(): Promise<HomeworkOverview>;
   getHomeworkDay(date: string): Promise<HomeworkItem[]>;
