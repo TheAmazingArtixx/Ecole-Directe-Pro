@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpenCheck,
+  BookOpenText,
   CalendarDays,
   ChevronRight,
   GraduationCap,
@@ -34,6 +35,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Accueil", icon: LayoutDashboard, end: true },
   { to: "/notes", label: "Notes & bulletins", icon: GraduationCap },
   { to: "/devoirs", label: "Cahier de textes", icon: BookOpenCheck },
+  { to: "/seances", label: "Contenu de séance", icon: BookOpenText },
   { to: "/emploi-du-temps", label: "Emploi du temps", icon: CalendarDays },
   { to: "/messagerie", label: "Messagerie", icon: Mail, badge: "unread" },
   { to: "/vie-scolaire", label: "Vie scolaire", icon: ShieldCheck },
@@ -43,6 +45,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/": "Accueil",
   "/notes": "Notes & bulletins",
   "/devoirs": "Cahier de textes",
+  "/seances": "Contenu de séance",
   "/emploi-du-temps": "Emploi du temps",
   "/messagerie": "Messagerie",
   "/vie-scolaire": "Vie scolaire",
@@ -91,7 +94,10 @@ export function AppShell() {
   if (!account || !session) return null;
 
   const fullName = getFullName(account.firstName, account.lastName);
-  const isMoreActive = location.pathname.startsWith("/messagerie") || location.pathname.startsWith("/vie-scolaire");
+  const isMoreActive =
+    location.pathname.startsWith("/messagerie") ||
+    location.pathname.startsWith("/seances") ||
+    location.pathname.startsWith("/vie-scolaire");
 
   const handleRefresh = () => {
     if (refreshing) return;
@@ -282,7 +288,7 @@ export function AppShell() {
                     "relative flex flex-1 flex-col items-center justify-center gap-1 rounded-[20px] px-1 py-2 text-[10px] font-semibold leading-none transition-colors",
                     active ? "bg-brand-50 text-brand-700" : "text-slate-400 hover:text-slate-600",
                   )}
-                  aria-label="Plus : messagerie et vie scolaire"
+                  aria-label="Plus : messagerie, contenu de séance et vie scolaire"
                   aria-expanded={moreOpen}
                 >
                   <span className="relative">
@@ -363,6 +369,24 @@ export function AppShell() {
                   {unreadCount}
                 </span>
               ) : null}
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false);
+                navigate("/seances");
+              }}
+              className="flex w-full items-center gap-3.5 rounded-[22px] border border-slate-200/80 bg-white p-3.5 text-left transition-all hover:border-brand-200 hover:bg-brand-50/40 active:scale-[0.99]"
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
+                <BookOpenText className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-slate-900">Contenu de séance</span>
+                <span className="mt-0.5 block text-xs text-slate-500">Ce qui a été fait en cours, par jour et par matière</span>
+              </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" aria-hidden="true" />
             </button>
 

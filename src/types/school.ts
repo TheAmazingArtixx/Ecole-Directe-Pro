@@ -177,6 +177,7 @@ export interface HomeworkItem {
   contenu?: string;
   contenuDeSeance?: string;
   documents: HomeworkDocument[];
+  sessionDocuments: HomeworkDocument[];
   detailLoaded: boolean;
 }
 

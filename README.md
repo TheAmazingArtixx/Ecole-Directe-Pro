@@ -12,6 +12,7 @@ Alternative web moderne, rapide et lisible à **ÉcoleDirecte**, inspirée du cl
 - **Tableau de bord** : prochain cours en direct, agenda du jour, moyenne générale, devoirs à cocher, dernières notes, derniers messages et alertes de vie scolaire.
 - **Notes & bulletins** : moyennes par période et par matière, coefficients, graphique d'évolution, comparaison avec la classe, **simulateur de moyenne** (notes fictives) et **bulletin imprimable** (impression / PDF via le navigateur).
 - **Cahier de textes** : devoirs groupés par jour (à faire / terminés / tous), cases à cocher synchronisées avec l'API, contenu de la séance repliable et pièces jointes téléchargeables.
+- **Contenu de séance** : résumés de ce qui a été fait en cours, semaine par semaine, groupés **par jour** ou **par matière**, avec les documents de la séance à télécharger.
 - **Emploi du temps** : vues **semaine** et **jour**, codes couleurs par matière, cours annulés / modifiés mis en évidence, ligne d'heure actuelle et détail d'une séance avec le travail à faire associé.
 - **Messagerie** : dossiers (réception, envoyés, archivés, brouillons, dossiers personnalisés), recherche locale, lecture plein écran sur mobile, marquage « non lu », pièces jointes.
 - **Vie scolaire** : absences, retards, sanctions et encouragements avec état de justification.
@@ -69,6 +70,7 @@ ecole-directe-pro/
 │       ├── DashboardPage.tsx
 │       ├── GradesPage.tsx
 │       ├── HomeworkPage.tsx
+│       ├── SessionContentPage.tsx
 │       ├── TimetablePage.tsx
 │       ├── MessagesPage.tsx
 │       ├── SchoolLifePage.tsx

@@ -134,14 +134,16 @@ export function DashboardPage() {
   const inboxLoading = messagesLoading[inboxKey] ?? !messagesLists[inboxKey];
   const inboxError = messagesErrors[inboxKey];
 
+  // Seuls les jours du résumé du cahier de textes comptent, même si d'autres jours ont été
+  // chargés ailleurs (contenu de séance, détail d'un cours de l'emploi du temps).
   const allHomework = useMemo(
     () =>
-      Object.keys(homeworkDays)
+      Object.keys(homeworkSummaries)
         .sort()
         .flatMap((date) =>
           (homeworkDays[date] ?? []).map((item) => (item.date === date ? item : { ...item, date })),
         ),
-    [homeworkDays],
+    [homeworkDays, homeworkSummaries],
   );
   const pendingHomework = useMemo(
     () => allHomework.filter((item) => item.hasTask && !item.effectue).sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id),

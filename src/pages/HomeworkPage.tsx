@@ -5,12 +5,10 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
-  Download,
   FileText,
   Loader2,
   RefreshCw,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
 import { useSchoolData } from "../context/DataContext";
 import { useToast } from "../components/ui/Toast";
 import type { HomeworkDocument, HomeworkItem } from "../types/school";
@@ -22,11 +20,13 @@ import {
   relativeDayLabelWithWeekday,
   startOfDay,
 } from "../lib/date";
-import { cn, formatFileSize } from "../lib/utils";
+import { cn } from "../lib/utils";
 import { friendlyMessage } from "../lib/errors";
+import { useDocumentDownload } from "../lib/hooks";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { DocumentButton } from "../components/ui/DocumentButton";
 import { EmptyState } from "../components/ui/EmptyState";
 import { InlineError } from "../components/ui/InlineError";
 import { SegmentedTabs } from "../components/ui/SegmentedTabs";
@@ -53,9 +53,9 @@ function dayHeading(date: string, count: number): { title: string; subtitle: str
 }
 
 export function HomeworkPage() {
-  const { client } = useAuth();
   const {
     homeworkDays,
+    homeworkSummaries,
     homeworkDetailLoaded,
     homeworkDetailFailed,
     homeworkLoading,
@@ -66,13 +66,15 @@ export function HomeworkPage() {
     refreshTick,
   } = useSchoolData();
   const { toast } = useToast();
+  const { downloadingId, downloadDocument } = useDocumentDownload();
 
   const [filter, setFilter] = useState<HomeworkFilter>("todo");
   const [expandedSessions, setExpandedSessions] = useState<Set<number>>(new Set());
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [downloadingId, setDownloadingId] = useState<number | null>(null);
 
-  const sortedDates = useMemo(() => Object.keys(homeworkDays).sort(), [homeworkDays]);
+  // Le cahier de textes ne montre que les jours du résumé de l'API, même si d'autres jours
+  // ont été chargés ailleurs (contenu de séance, détail d'un cours de l'emploi du temps).
+  const sortedDates = useMemo(() => Object.keys(homeworkSummaries).sort(), [homeworkSummaries]);
   const datesKey = sortedDates.join(",");
 
   useEffect(() => {
@@ -130,30 +132,13 @@ export function HomeworkPage() {
     }
   };
 
-  const handleDownload = async (item: HomeworkItem, doc: HomeworkDocument) => {
-    if (!client || downloadingId !== null) return;
-    setDownloadingId(doc.id);
-    try {
-      const blob = await client.downloadFile({
-        id: doc.id,
-        libelle: doc.libelle,
-        type: doc.type,
-        idDevoir: doc.idDevoir ?? item.id,
-      });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = doc.libelle;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-      toast("Téléchargement lancé.", "info");
-    } catch (error) {
-      toast(friendlyMessage(error), "error");
-    } finally {
-      setDownloadingId(null);
-    }
+  const handleDownload = (item: HomeworkItem, doc: HomeworkDocument) => {
+    void downloadDocument({
+      id: doc.id,
+      libelle: doc.libelle,
+      type: doc.type,
+      idDevoir: doc.idDevoir ?? item.id,
+    });
   };
 
   return (
@@ -432,27 +417,13 @@ export function HomeworkPage() {
                               {item.documents.length > 0 ? (
                                 <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3.5">
                                   {item.documents.map((doc) => (
-                                    <button
+                                    <DocumentButton
                                       key={doc.id}
-                                      type="button"
-                                      onClick={() => void handleDownload(item, doc)}
+                                      doc={doc}
+                                      downloading={downloadingId === doc.id}
                                       disabled={downloadingId !== null}
-                                      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] font-semibold text-slate-600 transition-colors hover:border-brand-200 hover:text-brand-700 disabled:opacity-60"
-                                      title={`Télécharger ${doc.libelle}`}
-                                    >
-                                      <FileText className="h-3.5 w-3.5 shrink-0 text-brand-500" aria-hidden="true" />
-                                      <span className="max-w-[220px] truncate">{doc.libelle}</span>
-                                      {doc.taille ? (
-                                        <span className="hidden text-[10.5px] font-medium text-slate-400 sm:inline">
-                                          {formatFileSize(doc.taille)}
-                                        </span>
-                                      ) : null}
-                                      {downloadingId === doc.id ? (
-                                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                                      ) : (
-                                        <Download className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-                                      )}
-                                    </button>
+                                      onDownload={() => handleDownload(item, doc)}
+                                    />
                                   ))}
                                 </div>
                               ) : null}

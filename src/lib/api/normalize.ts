@@ -320,6 +320,7 @@ function normalizeSummaryItem(rawItem: unknown, date: string): HomeworkItem | nu
     effectue: Boolean(raw.effectue),
     hasTask: raw.aFaire !== false,
     documents: [],
+    sessionDocuments: [],
     detailLoaded: false,
   };
 }
@@ -347,14 +348,28 @@ export function normalizeHomeworkDay(rawData: unknown, date: string): HomeworkIt
   for (const subjectItem of asArray(raw.matieres)) {
     const subject = asRecord(subjectItem);
     const aFaire = subject.aFaire && typeof subject.aFaire === "object" ? asRecord(subject.aFaire) : null;
-    const session = asRecord(subject.contenuDeSeance ?? aFaire?.contenuDeSeance ?? null);
-    const id = int(aFaire?.idDevoir ?? subject.id ?? session.idDevoir, 0);
+    const subjectSession =
+      subject.contenuDeSeance && typeof subject.contenuDeSeance === "object" ? asRecord(subject.contenuDeSeance) : null;
+    const taskSession =
+      aFaire && aFaire.contenuDeSeance && typeof aFaire.contenuDeSeance === "object"
+        ? asRecord(aFaire.contenuDeSeance)
+        : null;
+    const subjectSessionHtml = subjectSession ? decodeEdHtml(str(subjectSession.contenu)) : "";
+    const hasSubjectSession = hasVisibleContent(subjectSessionHtml);
+    const taskSessionHtml = !hasSubjectSession && taskSession ? decodeEdHtml(str(taskSession.contenu)) : "";
+    const hasTaskSession = hasVisibleContent(taskSessionHtml);
+    const id = int(aFaire?.idDevoir ?? subject.id ?? subjectSession?.idDevoir ?? taskSession?.idDevoir, 0);
     if (!id) continue;
 
     const contenu = aFaire ? decodeEdHtml(str(aFaire.contenu)) : "";
-    const contenuDeSeance = decodeEdHtml(str(session.contenu));
+    // Le contenu de séance peut être saisi dans la matière (après la séance) ou dans le travail à faire.
+    const contenuDeSeance = hasSubjectSession ? subjectSessionHtml : hasTaskSession ? taskSessionHtml : "";
+    const sessionDocuments = normalizeHomeworkDocuments(
+      (hasSubjectSession ? subjectSession : hasTaskSession ? taskSession : null)?.documents,
+      id,
+    );
     const documents = [
-      ...normalizeHomeworkDocuments(session.documents, id),
+      ...sessionDocuments,
       ...(aFaire ? normalizeHomeworkDocuments(aFaire.documents, id) : []),
     ].filter((doc, index, list) => list.findIndex((other) => other.id === doc.id) === index);
 
@@ -370,8 +385,9 @@ export function normalizeHomeworkDay(rawData: unknown, date: string): HomeworkIt
       effectue: Boolean(aFaire?.effectue),
       hasTask: Boolean(aFaire),
       contenu: hasVisibleContent(contenu) ? contenu : undefined,
-      contenuDeSeance: hasVisibleContent(contenuDeSeance) ? contenuDeSeance : undefined,
+      contenuDeSeance: hasSubjectSession || hasTaskSession ? contenuDeSeance : undefined,
       documents,
+      sessionDocuments,
       detailLoaded: true,
     });
   }
